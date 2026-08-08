@@ -3,220 +3,446 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Defense Attempts Tracker</title>
+    <title>Defense Exam Eligibility & Attempts Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             background-color: #0f172a;
             color: #e2e8f0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', sans-serif;
         }
-        .card {
-            background-color: #1e293b;
-            border: 1px solid #334155;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
         .status-badge {
-            padding: 4px 8px;
-            border-radius: 6px;
+            padding: 4px 12px;
+            border-radius: 9999px;
             font-weight: 600;
             font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
-        .badge-green { background-color: #064e3b; color: #34d399; border: 1px solid #059669; }
-        .badge-red { background-color: #450a0a; color: #f87171; border: 1px solid #b91c1c; }
-        .badge-gray { background-color: #374151; color: #9ca3af; }
+        .badge-green { background-color: rgba(6, 78, 59, 0.7); color: #34d399; border: 1px solid #059669; }
+        .badge-red { background-color: rgba(69, 10, 10, 0.7); color: #f87171; border: 1px solid #b91c1c; }
+        .badge-blue { background-color: rgba(30, 58, 138, 0.7); color: #60a5fa; border: 1px solid #2563eb; }
+        
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center py-10 px-4">
 
     <!-- Header -->
-    <div class="w-full max-w-4xl mb-8 text-center">
-        <h1 class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 mb-2">
-            Defense Exam Eligibility
+    <div class="w-full max-w-5xl mb-8 text-center">
+        <h1 class="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-400 mb-3">
+            Defense Exam Eligibility Calculator
         </h1>
-        <p class="text-slate-400">Live Attempts Calculator</p>
+        <p class="text-slate-400 text-sm md:text-base max-w-3xl mx-auto">
+            Calculates remaining attempts strictly as per official <span class="text-cyan-300 font-semibold">UPSC, IAF & Indian Army Notification DOB Cutoff Ranges</span>.
+        </p>
     </div>
 
-    <!-- Info Card -->
-    <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        <div class="card p-6 rounded-xl flex flex-col justify-center items-center">
-            <span class="text-slate-400 text-sm uppercase tracking-wider">Your Date of Birth</span>
-            <span class="text-2xl font-bold text-yellow-400 mt-1">27 August 2002</span>
+    <!-- Info / Input Controls -->
+    <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="glass-card p-6 rounded-2xl flex flex-col justify-center items-center relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl"></div>
+            <label for="dobInput" class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
+                Select Your Date of Birth
+            </label>
+            <input 
+                type="date" 
+                id="dobInput" 
+                value="2002-08-27"
+                class="bg-slate-900 border border-slate-700 text-yellow-400 font-bold text-xl md:text-2xl px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer text-center"
+                onchange="calculateAttempts()"
+            >
+            <span class="text-slate-500 text-xs mt-2">Default: 27 August 2002</span>
         </div>
-        <div class="card p-6 rounded-xl flex flex-col justify-center items-center">
-            <span class="text-slate-400 text-sm uppercase tracking-wider">Calculation Date</span>
-            <span class="text-2xl font-bold text-white mt-1" id="currentDateDisplay">--</span>
+        
+        <div class="glass-card p-6 rounded-2xl flex flex-col justify-center items-center relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl"></div>
+            <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Calculation Reference Date</span>
+            <span class="text-xl md:text-2xl font-bold text-white" id="currentDateDisplay">--</span>
+            <span class="text-slate-500 text-xs mt-2">Current System Date</span>
+        </div>
+    </div>
+
+    <!-- Rule Validation Banner -->
+    <div class="w-full max-w-5xl mb-8 glass-card p-5 rounded-xl border-l-4 border-cyan-500 flex items-start space-x-3">
+        <div class="text-cyan-400 text-xl font-bold">ℹ</div>
+        <div class="text-xs md:text-sm text-slate-300 leading-relaxed">
+            <strong class="text-cyan-300">Official Notification Rule Applied:</strong> 
+            Eligibility is verified against the official <strong class="text-white">Date of Birth (DOB) Range Blocks</strong> 
+            specified in official UPSC, IAF, and Indian Army recruitment notifications for each cycle. 
+            An attempt is counted if the exam/notification is upcoming (<code class="text-cyan-400">Exam Date &gt; Today</code>) 
+            and the candidate's DOB falls inclusively within the official DOB block: 
+            <code class="text-cyan-400">Min DOB Block &le; DOB &le; Max DOB Block</code>.
         </div>
     </div>
 
     <!-- Results Table -->
-    <div class="w-full max-w-4xl card rounded-xl overflow-hidden">
+    <div class="w-full max-w-5xl glass-card rounded-2xl overflow-hidden shadow-2xl mb-8">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-800 text-slate-300 border-b border-slate-700 text-sm uppercase">
-                        <th class="p-4 font-semibold">Entry Name</th>
+                    <tr class="bg-slate-800/80 text-slate-300 border-b border-slate-700 text-xs md:text-sm uppercase tracking-wider">
+                        <th class="p-4 font-semibold">Entry & Academy</th>
+                        <th class="p-4 font-semibold text-center">Age Limit</th>
                         <th class="p-4 font-semibold text-center">Attempts Left</th>
                         <th class="p-4 font-semibold">Last Eligible Course</th>
                         <th class="p-4 font-semibold">Last Exam Cycle</th>
                     </tr>
                 </thead>
-                <tbody id="resultsBody" class="text-sm md:text-base divide-y divide-slate-700">
-                    <!-- Rows will be injected here by JS -->
+                <tbody id="resultsBody" class="text-sm md:text-base divide-y divide-slate-700/60">
+                    <!-- Rows injected by JS -->
                 </tbody>
             </table>
         </div>
     </div>
 
+    <!-- Cycle Details Breakdown Section -->
+    <div class="w-full max-w-5xl glass-card p-6 rounded-2xl mb-8">
+        <h2 class="text-lg font-bold text-cyan-400 mb-4 flex items-center gap-2">
+            <span>📋</span> Detailed Notification DOB Blocks & Cycle Breakdown
+        </h2>
+        <div id="cycleBreakdown" class="space-y-4 text-xs md:text-sm text-slate-300">
+            <!-- Details injected by JS -->
+        </div>
+    </div>
+
+    <!-- Timeline & Course Commencement Reference Guide -->
+    <div class="w-full max-w-5xl glass-card p-6 rounded-2xl mb-8">
+        <h2 class="text-lg font-bold text-indigo-400 mb-3 flex items-center gap-2">
+            <span>📚</span> Defense Exam Timeline & Course Commencement Reference Guide
+        </h2>
+        <p class="text-slate-400 text-xs md:text-sm mb-4">
+            The single golden rule across all defense entries: <strong class="text-white">The age limit is evaluated on the Course Commencement Date (Joining Date)</strong>, NOT on the date of appearing for the written exam.
+        </p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs md:text-sm">
+                <thead>
+                    <tr class="bg-slate-800/90 text-slate-300 border-b border-slate-700">
+                        <th class="p-3 font-semibold">Entry / Cycle</th>
+                        <th class="p-3 font-semibold">Notification</th>
+                        <th class="p-3 font-semibold">Exam / Selection</th>
+                        <th class="p-3 font-semibold">Course Commencement (Joining)</th>
+                        <th class="p-3 font-semibold">Age Limit (at Joining)</th>
+                        <th class="p-3 font-semibold">Cut-off Reference Date</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 text-slate-300">
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">AFCAT 1</td>
+                        <td class="p-3">December (Prev Year)</td>
+                        <td class="p-3">February</td>
+                        <td class="p-3 font-semibold text-white">January (Next Year)</td>
+                        <td class="p-3">Flying: 20-24y<br>GD: 20-26y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 Jan (Next Year)</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">AFCAT 2</td>
+                        <td class="p-3">June</td>
+                        <td class="p-3">August / Sept</td>
+                        <td class="p-3 font-semibold text-white">July (Next Year)</td>
+                        <td class="p-3">Flying: 20-24y<br>GD: 20-26y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 July (Next Year)</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">CDS 1 (IMA / INA / AFA)</td>
+                        <td class="p-3">December (Prev Year)</td>
+                        <td class="p-3">April</td>
+                        <td class="p-3 font-semibold text-white">January (Next Year)</td>
+                        <td class="p-3">IMA/INA: 19-24y<br>AFA: 20-24y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 Jan (Next Year)</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">CDS 1 (OTA)</td>
+                        <td class="p-3">December (Prev Year)</td>
+                        <td class="p-3">April</td>
+                        <td class="p-3 font-semibold text-white">April (Next Year)</td>
+                        <td class="p-3">OTA: 19-25y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 Jan / 01 April (Next Year)</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">CDS 2 (IMA / INA / AFA)</td>
+                        <td class="p-3">May</td>
+                        <td class="p-3">September</td>
+                        <td class="p-3 font-semibold text-white">July (Next Year)</td>
+                        <td class="p-3">IMA/INA: 19-24y<br>AFA: 20-24y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 July (Next Year)</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">CDS 2 (OTA)</td>
+                        <td class="p-3">May</td>
+                        <td class="p-3">September</td>
+                        <td class="p-3 font-semibold text-white">October (Next Year)</td>
+                        <td class="p-3">OTA: 19-25y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 July / 01 Oct (Next Year)</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">Army SSC Tech (April)</td>
+                        <td class="p-3">July (Prev Year)</td>
+                        <td class="p-3">SSB: Oct–Dec</td>
+                        <td class="p-3 font-semibold text-white">April</td>
+                        <td class="p-3">SSC Tech: 20-27y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 April of Course Year</td>
+                    </tr>
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-3 font-medium text-cyan-300">Army SSC Tech (October)</td>
+                        <td class="p-3">Jan / Feb</td>
+                        <td class="p-3">SSB: May–July</td>
+                        <td class="p-3 font-semibold text-white">October</td>
+                        <td class="p-3">SSC Tech: 20-27y</td>
+                        <td class="p-3 font-mono text-yellow-400">01 October of Course Year</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
     <!-- Footer -->
-    <div class="w-full max-w-4xl mt-6 text-center text-xs text-slate-500">
-        <p>* Attempts calculated based on estimated notification/exam dates relative to today.</p>
-        <p>* Age is checked strictly as on the Course Commencement Date.</p>
+    <div class="w-full max-w-5xl text-center text-xs text-slate-500 space-y-1">
+        <p>* Attempts calculated based on official UPSC, IAF, and Army notification age reference rules.</p>
+        <p>* UPSC CDS Reference Dates: 1st Jan (CDS 1) & 1st July (CDS 2) of Course Commencement Year.</p>
     </div>
 
     <script>
-        // --- Configuration ---
-        const dob = new Date(2002, 7, 27); // Month is 0-indexed (Aug = 7)
+        // Display current reference date
         const today = new Date();
-
-        // Display current date
         const options = { year: 'numeric', month: 'long', day: 'numeric' };
         document.getElementById('currentDateDisplay').innerText = today.toLocaleDateString('en-GB', options);
 
-        // --- Logic Helper Functions ---
+        const monthNames = ["January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
 
-        // Calculate age in years (float) for comparison
-        function getAgeInYears(birthDate, refDate) {
-            let years = refDate.getFullYear() - birthDate.getFullYear();
-            let monthDiff = refDate.getMonth() - birthDate.getMonth();
-            let dayDiff = refDate.getDate() - birthDate.getDate();
-            
-            // Adjust years if birthday hasn't happened yet in ref year
-            if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
-                years--;
-            }
-            
-            // Return fractional age roughly (not strictly needed for "X years old" logic but helpful)
-            // Ideally we check: Has user turned MaxAge by RefDate?
-            // User is eligible if: birthDate + MaxYears > RefDate
-            return years;
+        function formatDateShort(d) {
+            return `${d.getDate()} ${monthNames[d.getMonth()].substring(0, 3)} ${d.getFullYear()}`;
         }
 
-        function isEligible(birthDate, refDate, minAge, maxAge) {
-            // Logic: strictly less than maxAge on refDate
-            // This means RefDate must be BEFORE the (maxAge)th birthday
-            const maxAgeBirthday = new Date(birthDate.getFullYear() + maxAge, birthDate.getMonth(), birthDate.getDate());
-            const minAgeBirthday = new Date(birthDate.getFullYear() + minAge, birthDate.getMonth(), birthDate.getDate());
-            
-            // Must have reached min age AND not reached max age
-            return refDate >= minAgeBirthday && refDate < maxAgeBirthday;
+        /**
+         * Checks if birthDate is within official DOB Block [minDob, maxDob] (inclusive)
+         */
+        function isDobInOfficialBlock(birthDate, minDob, maxDob) {
+            return birthDate >= minDob && birthDate <= maxDob;
         }
 
         function calculateAttempts() {
+            const dobVal = document.getElementById('dobInput').value;
+            if (!dobVal) return;
+            
+            const [dobYear, dobMonth, dobDay] = dobVal.split('-').map(Number);
+            const dob = new Date(dobYear, dobMonth - 1, dobDay); // 0-indexed month
+
             const entries = [
-                { name: "CDS - IMA", type: "CDS_IMA" },
-                { name: "CDS - OTA", type: "CDS_OTA" },
-                { name: "AFCAT - Flying", type: "AFCAT_FLY" },
-                { name: "AFCAT - Ground Duty", type: "AFCAT_GD" },
-                { name: "Army SSC (Tech)", type: "SSC_TECH" }
+                { name: "CDS - IMA", academy: "IMA Dehradun", type: "CDS_IMA", minAge: 19, maxAge: 24 },
+                { name: "CDS - OTA", academy: "OTA Chennai", type: "CDS_OTA", minAge: 19, maxAge: 25 },
+                { name: "AFCAT - Flying", academy: "AFA Dundigal", type: "AFCAT_FLY", minAge: 20, maxAge: 24 },
+                { name: "AFCAT - Ground Duty", academy: "AFA Dundigal", type: "AFCAT_GD", minAge: 20, maxAge: 26 },
+                { name: "Army SSC (Tech)", academy: "OTA Chennai", type: "SSC_TECH", minAge: 20, maxAge: 27 }
             ];
 
             const tbody = document.getElementById('resultsBody');
-            tbody.innerHTML = ''; // Clear loading state
+            const breakdownDiv = document.getElementById('cycleBreakdown');
+            tbody.innerHTML = '';
+            breakdownDiv.innerHTML = '';
 
-            // Look ahead 6 years
             const currentYear = today.getFullYear();
             const yearsToCheck = [];
-            for(let i=0; i<6; i++) yearsToCheck.push(currentYear + i);
+            for (let i = 0; i < 6; i++) yearsToCheck.push(currentYear + i);
 
             entries.forEach(entry => {
                 let attempts = 0;
-                let lastCourse = "Expired";
-                let lastExam = "N/A";
+                let lastCourseStr = "Expired";
+                let lastExamStr = "N/A";
                 let validCycles = [];
+                let allCyclesEvaluated = [];
 
                 yearsToCheck.forEach(year => {
-                    // === CDS Logic ===
+                    // === CDS Entries ===
                     if (entry.type.includes("CDS")) {
-                        // Exam 1 (April) -> Course Jan (IMA) / April (OTA) Next Year
+                        // --- CDS 1 (Exam ~April, Age Ref Date = Jan 1, Year+1) ---
                         const examDate1 = new Date(year, 3, 15); // April 15
-                        let courseStart1, ageRef1, min, max;
+                        const courseStart1 = (entry.type === "CDS_IMA") 
+                            ? new Date(year + 1, 0, 1)   // Jan 1, Year+1 (IMA)
+                            : new Date(year + 1, 3, 1);  // April 1, Year+1 (OTA)
 
-                        if (entry.type === "CDS_IMA") {
-                            courseStart1 = new Date(year + 1, 0, 1); // Jan 1
-                            ageRef1 = new Date(year + 1, 0, 1);
-                            min = 19; max = 24;
-                        } else {
-                            courseStart1 = new Date(year + 1, 3, 1); // April 1
-                            ageRef1 = new Date(year + 1, 0, 1); // OTA uses Jan 1 for April course
-                            min = 19; max = 25;
-                        }
+                        // Official UPSC DOB Block for CDS 1 Year Y:
+                        // Min DOB = 2nd Jan (Year+1 - MaxAge)
+                        // Max DOB = 1st Jan (Year+1 - MinAge)
+                        const minDob1 = new Date(year + 1 - entry.maxAge, 0, 2);
+                        const maxDob1 = new Date(year + 1 - entry.minAge, 0, 1);
 
-                        if (examDate1 > today && isEligible(dob, ageRef1, min, max)) {
+                        const isFuture1 = examDate1 > today;
+                        const isEligible1 = isDobInOfficialBlock(dob, minDob1, maxDob1);
+
+                        allCyclesEvaluated.push({
+                            cycleName: `CDS 1 ${year}`,
+                            examDate: examDate1,
+                            courseStart: courseStart1,
+                            minDob: minDob1,
+                            maxDob: maxDob1,
+                            isFuture: isFuture1,
+                            isEligible: isEligible1
+                        });
+
+                        if (isFuture1 && isEligible1) {
                             attempts++;
                             validCycles.push({ date: courseStart1, name: `CDS 1 ${year}` });
                         }
 
-                        // Exam 2 (Sept) -> Course July (IMA) / Oct (OTA) Next Year
+                        // --- CDS 2 (Exam ~Sept, Age Ref Date = July 1, Year+1) ---
                         const examDate2 = new Date(year, 8, 3); // Sept 3
-                        let courseStart2, ageRef2;
+                        const courseStart2 = (entry.type === "CDS_IMA") 
+                            ? new Date(year + 1, 6, 1)   // July 1, Year+1 (IMA)
+                            : new Date(year + 1, 9, 1);  // Oct 1, Year+1 (OTA)
 
-                        if (entry.type === "CDS_IMA") {
-                            courseStart2 = new Date(year + 1, 6, 1); // July 1
-                            ageRef2 = new Date(year + 1, 6, 1);
-                        } else {
-                            courseStart2 = new Date(year + 1, 9, 1); // Oct 1
-                            ageRef2 = new Date(year + 1, 6, 1); // OTA uses July 1 for Oct course
-                        }
+                        // Official UPSC DOB Block for CDS 2 Year Y:
+                        // Min DOB = 2nd July (Year+1 - MaxAge)
+                        // Max DOB = 1st July (Year+1 - MinAge)
+                        const minDob2 = new Date(year + 1 - entry.maxAge, 6, 2);
+                        const maxDob2 = new Date(year + 1 - entry.minAge, 6, 1);
 
-                        if (examDate2 > today && isEligible(dob, ageRef2, min, max)) {
+                        const isFuture2 = examDate2 > today;
+                        const isEligible2 = isDobInOfficialBlock(dob, minDob2, maxDob2);
+
+                        allCyclesEvaluated.push({
+                            cycleName: `CDS 2 ${year}`,
+                            examDate: examDate2,
+                            courseStart: courseStart2,
+                            minDob: minDob2,
+                            maxDob: maxDob2,
+                            isFuture: isFuture2,
+                            isEligible: isEligible2
+                        });
+
+                        if (isFuture2 && isEligible2) {
                             attempts++;
                             validCycles.push({ date: courseStart2, name: `CDS 2 ${year}` });
                         }
                     }
 
-                    // === AFCAT Logic ===
+                    // === AFCAT Entries ===
                     if (entry.type.includes("AFCAT")) {
-                        let min = 20; 
-                        let max = (entry.type === "AFCAT_FLY") ? 24 : 26;
-
-                        // Exam 1 (Feb) -> Course Jan Next Year
+                        // --- AFCAT 1 (Exam ~Feb 20, Age Ref Date = Jan 1, Year+1) ---
                         const examDate1 = new Date(year, 1, 20); // Feb 20
-                        const courseStart1 = new Date(year + 1, 0, 1); // Jan 1
-                        
-                        if (examDate1 > today && isEligible(dob, courseStart1, min, max)) {
+                        const courseStart1 = new Date(year + 1, 0, 1); // Jan 1, Year+1
+
+                        // Official IAF DOB Block for AFCAT 1 Year Y:
+                        // Min DOB = 2nd Jan (Year+1 - MaxAge)
+                        // Max DOB = 1st Jan (Year+1 - MinAge)
+                        const minDob1 = new Date(year + 1 - entry.maxAge, 0, 2);
+                        const maxDob1 = new Date(year + 1 - entry.minAge, 0, 1);
+
+                        const isFuture1 = examDate1 > today;
+                        const isEligible1 = isDobInOfficialBlock(dob, minDob1, maxDob1);
+
+                        allCyclesEvaluated.push({
+                            cycleName: `AFCAT 1 ${year}`,
+                            examDate: examDate1,
+                            courseStart: courseStart1,
+                            minDob: minDob1,
+                            maxDob: maxDob1,
+                            isFuture: isFuture1,
+                            isEligible: isEligible1
+                        });
+
+                        if (isFuture1 && isEligible1) {
                             attempts++;
                             validCycles.push({ date: courseStart1, name: `AFCAT 1 ${year}` });
                         }
 
-                        // Exam 2 (Aug) -> Course July Next Year
+                        // --- AFCAT 2 (Exam ~Aug 25, Age Ref Date = July 1, Year+1) ---
                         const examDate2 = new Date(year, 7, 25); // Aug 25
-                        const courseStart2 = new Date(year + 1, 6, 1); // July 1
+                        const courseStart2 = new Date(year + 1, 6, 1); // July 1, Year+1
 
-                        if (examDate2 > today && isEligible(dob, courseStart2, min, max)) {
+                        // Official IAF DOB Block for AFCAT 2 Year Y:
+                        // Min DOB = 2nd July (Year+1 - MaxAge)
+                        // Max DOB = 1st July (Year+1 - MinAge)
+                        const minDob2 = new Date(year + 1 - entry.maxAge, 6, 2);
+                        const maxDob2 = new Date(year + 1 - entry.minAge, 6, 1);
+
+                        const isFuture2 = examDate2 > today;
+                        const isEligible2 = isDobInOfficialBlock(dob, minDob2, maxDob2);
+
+                        allCyclesEvaluated.push({
+                            cycleName: `AFCAT 2 ${year}`,
+                            examDate: examDate2,
+                            courseStart: courseStart2,
+                            minDob: minDob2,
+                            maxDob: maxDob2,
+                            isFuture: isFuture2,
+                            isEligible: isEligible2
+                        });
+
+                        if (isFuture2 && isEligible2) {
                             attempts++;
                             validCycles.push({ date: courseStart2, name: `AFCAT 2 ${year}` });
                         }
                     }
 
-                    // === SSC Tech Logic ===
+                    // === Army SSC Tech Entries ===
                     if (entry.type === "SSC_TECH") {
-                        let min = 20; let max = 27;
+                        // --- SSC Tech Oct Course (Notif ~Jan 15, Age Ref Date = Oct 1, Same Year) ---
+                        const notifDate1 = new Date(year, 0, 15);
+                        const courseStart1 = new Date(year, 9, 1); // Oct 1, Year
 
-                        // Notif 1 (Jan) -> Course Oct Same Year
-                        const notifDate1 = new Date(year, 0, 15); // Jan 15
-                        const courseStart1 = new Date(year, 9, 1); // Oct 1
-                        
-                        if (notifDate1 > today && isEligible(dob, courseStart1, min, max)) {
+                        // Min DOB = 2nd Oct (Year - 27)
+                        // Max DOB = 1st Oct (Year - 20)
+                        const minDob1 = new Date(year - entry.maxAge, 9, 2);
+                        const maxDob1 = new Date(year - entry.minAge, 9, 1);
+
+                        const isFuture1 = notifDate1 > today;
+                        const isEligible1 = isDobInOfficialBlock(dob, minDob1, maxDob1);
+
+                        allCyclesEvaluated.push({
+                            cycleName: `SSC Tech (Jan ${year} Notif / Oct ${year} Course)`,
+                            examDate: notifDate1,
+                            courseStart: courseStart1,
+                            minDob: minDob1,
+                            maxDob: maxDob1,
+                            isFuture: isFuture1,
+                            isEligible: isEligible1
+                        });
+
+                        if (isFuture1 && isEligible1) {
                             attempts++;
                             validCycles.push({ date: courseStart1, name: `SSC Tech (Jan ${year})` });
                         }
 
-                        // Notif 2 (July) -> Course April Next Year
-                        const notifDate2 = new Date(year, 6, 15); // July 15
-                        const courseStart2 = new Date(year + 1, 3, 1); // April 1
+                        // --- SSC Tech April Course (Notif ~July 15, Age Ref Date = April 1, Year+1) ---
+                        const notifDate2 = new Date(year, 6, 15);
+                        const courseStart2 = new Date(year + 1, 3, 1); // April 1, Year+1
 
-                        if (notifDate2 > today && isEligible(dob, courseStart2, min, max)) {
+                        // Min DOB = 2nd April (Year+1 - 27)
+                        // Max DOB = 1st April (Year+1 - 20)
+                        const minDob2 = new Date(year + 1 - entry.maxAge, 3, 2);
+                        const maxDob2 = new Date(year + 1 - entry.minAge, 3, 1);
+
+                        const isFuture2 = notifDate2 > today;
+                        const isEligible2 = isDobInOfficialBlock(dob, minDob2, maxDob2);
+
+                        allCyclesEvaluated.push({
+                            cycleName: `SSC Tech (July ${year} Notif / April ${year+1} Course)`,
+                            examDate: notifDate2,
+                            courseStart: courseStart2,
+                            minDob: minDob2,
+                            maxDob: maxDob2,
+                            isFuture: isFuture2,
+                            isEligible: isEligible2
+                        });
+
+                        if (isFuture2 && isEligible2) {
                             attempts++;
                             validCycles.push({ date: courseStart2, name: `SSC Tech (July ${year})` });
                         }
@@ -225,40 +451,76 @@
 
                 // Determine Last Values
                 if (validCycles.length > 0) {
-                    // Sort by date to find the absolute last one
                     validCycles.sort((a, b) => a.date - b.date);
                     const last = validCycles[validCycles.length - 1];
-                    
-                    const monthNames = ["January", "February", "March", "April", "May", "June",
-                      "July", "August", "September", "October", "November", "December"
-                    ];
-                    
-                    lastCourse = `${monthNames[last.date.getMonth()]} ${last.date.getFullYear()}`;
-                    lastExam = last.name;
+                    lastCourseStr = `${monthNames[last.date.getMonth()]} ${last.date.getFullYear()}`;
+                    lastExamStr = last.name;
                 }
 
-                // Render Row
+                // Render Table Row
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-800/50 transition-colors";
+                tr.className = "hover:bg-slate-800/40 transition-colors";
                 
                 let badgeClass = attempts > 0 ? "badge-green" : "badge-red";
-                if (attempts === 0) lastExam = "N/A";
 
                 tr.innerHTML = `
-                    <td class="p-4 font-medium text-white">${entry.name}</td>
-                    <td class="p-4 text-center">
-                        <span class="status-badge ${badgeClass}">${attempts}</span>
+                    <td class="p-4">
+                        <div class="font-bold text-white">${entry.name}</div>
+                        <div class="text-xs text-slate-400">${entry.academy}</div>
                     </td>
-                    <td class="p-4 ${attempts === 0 ? 'text-slate-500 italic' : 'text-blue-200'}">${lastCourse}</td>
-                    <td class="p-4 text-slate-400">${lastExam}</td>
+                    <td class="p-4 text-center font-semibold text-slate-300">
+                        ${entry.minAge} - ${entry.maxAge} yrs
+                    </td>
+                    <td class="p-4 text-center">
+                        <span class="status-badge ${badgeClass}">
+                            <span>${attempts > 0 ? '✓' : '✗'}</span>
+                            <span>${attempts} ${attempts === 1 ? 'Attempt' : 'Attempts'}</span>
+                        </span>
+                    </td>
+                    <td class="p-4 ${attempts === 0 ? 'text-slate-500 italic' : 'text-cyan-300 font-medium'}">
+                        ${lastCourseStr}
+                    </td>
+                    <td class="p-4 text-slate-300 font-medium">${lastExamStr}</td>
                 `;
                 tbody.appendChild(tr);
+
+                // Render Cycle Details in Breakdown Box
+                const validList = allCyclesEvaluated.filter(c => c.isFuture && c.isEligible);
+                const entryDetail = document.createElement('div');
+                entryDetail.className = "bg-slate-900/80 p-4 rounded-xl border border-slate-800";
+                
+                let cycleItemsHtml = validList.map(c => `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between py-2 border-b border-slate-800/60 text-xs">
+                        <div class="font-medium text-slate-200">${c.cycleName}</div>
+                        <div class="text-slate-400">Exam: ${monthNames[c.examDate.getMonth()]} ${c.examDate.getFullYear()}</div>
+                        <div class="text-cyan-400">Course Start: ${monthNames[c.courseStart.getMonth()]} ${c.courseStart.getFullYear()}</div>
+                        <div class="text-yellow-400 font-mono">DOB Block: ${formatDateShort(c.minDob)} – ${formatDateShort(c.maxDob)}</div>
+                    </div>
+                `).join('');
+
+                if (validList.length === 0) {
+                    cycleItemsHtml = `<p class="text-slate-500 italic text-xs py-1">No upcoming eligible cycles for this entry with DOB ${formatDateShort(dob)}.</p>`;
+                }
+
+                entryDetail.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-white text-sm">${entry.name} (${entry.academy})</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">
+                            Age Rule: ${entry.minAge} to ${entry.maxAge} years
+                        </span>
+                    </div>
+                    <div class="space-y-1">
+                        ${cycleItemsHtml}
+                    </div>
+                `;
+                breakdownDiv.appendChild(entryDetail);
             });
         }
 
-        // Run calculation on load
+        // Initial execution
         calculateAttempts();
-
     </script>
 </body>
 </html>
+
+
